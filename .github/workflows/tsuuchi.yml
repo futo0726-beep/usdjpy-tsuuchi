@@ -28,7 +28,7 @@ jobs:
         run: python cloud.py ${{ github.event.inputs.test == 'true' && '--test' || '' }}
       - name: 通知の記録を保存
         run: |
-          if [ -n "$(git status --porcelain state.json)" ]; then
+          if [ -n "$(git status --porcelain state.json signals.csv)" ]; then
             git config user.name "tsuuchi-bot"; git config user.email "tsuuchi-bot@users.noreply.github.com"
-            git add state.json && git commit -m "通知を記録" && git push
+            git add state.json signals.csv && git commit -m "合図と結果を記録" && git push
           fi

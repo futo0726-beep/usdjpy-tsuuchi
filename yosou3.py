@@ -120,7 +120,7 @@ def predict(now=None):
         if st < 8 and st + H > 5:
             res["H"][H] = None; continue
         raw = load_model(H).predict(X)[0]
-        res["H"][H] = {"p": calibrate(raw, INFO["calib"][str(H)]), "w": f["_B1_pips"] * np.sqrt(H)}
+        res["H"][H] = {"p": calibrate(raw, INFO["calib"][str(H)]), "w": f["_B1_pips"] * np.sqrt(H), "raw": [float(v) for v in raw]}
         if H == 2 and 1 - raw[0] >= INFO["bo_thr"]:
             res["bo"] = {"e": res["H"][2]["w"] / 2, "B": res["H"][2]["w"], "until": T + pd.Timedelta(hours=2), "raw": 1 - raw[0]}
     nxt = EV[EV.t >= T - pd.Timedelta(hours=1)].head(1)
