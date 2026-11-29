@@ -26,7 +26,7 @@ def load_yahoo():
     h1 = get("1h", "730d"); m1 = get("1m", "5d")
     def open_(t):
         ny = pd.DatetimeIndex(t).tz_localize("Asia/Tokyo").tz_convert("America/New_York")
-        return ~(((ny.dayofweek == 4) & (ny.hour >= 17)) | (ny.dayofweek == 5) | ((ny.dayofweek == 6) & (ny.hour < 17)))
+        return ~(((ny.day_of_week == 4) & (ny.hour >= 17)) | (ny.day_of_week == 5) | ((ny.day_of_week == 6) & (ny.hour < 17)))
     return "JPY=X", h1[open_(h1.index)], m1[open_(m1.index)], HERE
 
 
