@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """ドル円 抜け追随の記録（クラウド版）。GitHub Actions で定期的に動き、条件を満たしたら signals.csv に記録する。
-2026-12-23 にスマホへの通知を止めた（過去の検証で、費用を入れると負けだったため）。外へは何も送らない。
+2026-12-23 にスマホへの通知を止めた（過去の検証で、費用0.5pipsなら1回平均−0.32pipsだったため）。外へは何も送らない。
 値段は Yahoo Finance（JPY=X）。モデルと計算は予想ページ・PC版と同じ。売買は一切しない。"""
 import os, sys, json
 import numpy as np, pandas as pd
