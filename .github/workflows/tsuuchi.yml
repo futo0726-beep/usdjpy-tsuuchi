@@ -1,13 +1,8 @@
-name: ドル円 抜け追随の通知
+name: ドル円 抜け追随の記録
 on:
   schedule:
     - cron: "*/10 * * * *"   # 10分ごと（GitHubの都合で数分遅れることがある）
   workflow_dispatch:
-    inputs:
-      test:
-        description: "テスト通知を送る"
-        type: boolean
-        default: false
 permissions:
   contents: write
 concurrency: tsuuchi
@@ -22,11 +17,9 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      - name: 予想して、条件を満たしたら通知
-        env:
-          NTFY_TOPIC: usdjpy-5f0e81d914c8   # 通知の宛先（ntfyアプリで購読する名前）
-        run: python cloud.py ${{ github.event.inputs.test == 'true' && '--test' || '' }}
-      - name: 通知の記録を保存
+      - name: 予想して、条件を満たしたら記録
+        run: python cloud.py
+      - name: 合図の記録を保存
         run: |
           if [ -n "$(git status --porcelain state.json signals.csv)" ]; then
             git config user.name "tsuuchi-bot"; git config user.email "tsuuchi-bot@users.noreply.github.com"

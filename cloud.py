@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
-"""ドル円 抜け追随の通知（クラウド版）。GitHub Actions で10分ごとに動き、条件を満たしたら ntfy でスマホに通知する。
+"""ドル円 抜け追随の記録（クラウド版）。GitHub Actions で定期的に動き、条件を満たしたら signals.csv に記録する。
+2026-12-23 にスマホへの通知を止めた（過去の検証で、費用を入れると負けだったため）。外へは何も送らない。
 値段は Yahoo Finance（JPY=X）。モデルと計算は予想ページ・PC版と同じ。売買は一切しない。"""
-import os, sys, json, urllib.request
+import os, sys, json
 import numpy as np, pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import yosou3 as Y
@@ -9,7 +10,6 @@ import record as REC
 
 STATE = os.path.join(HERE, "state.json")
 SIG = os.path.join(HERE, "signals.csv")
-TOPIC = os.environ.get("NTFY_TOPIC", "")
 LAST = {"m1": pd.DataFrame(columns=list("ohlc"))}
 
 
@@ -34,19 +34,9 @@ def load_yahoo():
     return "JPY=X", h1[open_(h1.index)], LAST["m1"], HERE
 
 
-def notify(title, msg):
-    if not TOPIC:
-        print("NTFY_TOPIC が未設定なので送りません"); return
-    req = urllib.request.Request(f"https://ntfy.sh/{TOPIC}", data=msg.encode("utf-8"),
-                                 headers={"Title": title.encode("utf-8"), "Priority": "high", "Tags": "chart_with_upwards_trend"})
-    urllib.request.urlopen(req, timeout=20).read()
-
-
 def main():
     Y.load_mt5 = load_yahoo
     st = json.load(open(STATE)) if os.path.exists(STATE) else {}
-    if "--test" in sys.argv:
-        notify("ドル円 通知のテスト", "クラウドからの通知が届きました。これで設定は完了です。"); return
     r = Y.predict()
     h2 = r["H"].get(2)
     line = f"{r['T']:%m/%d %H:%M} {r['px']:.3f}円"
@@ -57,7 +47,7 @@ def main():
         print(line, "（市場が閉まっている／データが古い）")
         if int(sig.pips.notna().sum()) != done0 or len(sig) != n0: sig.to_csv(SIG, index=False)
         print("成績:", REC.summary(sig)); return
-    # 自信の強い向き（記録のみ。通知は抜け追随のときに一言添える）
+    # 自信の強い向き（記録のみ）
     dirs = {}
     for k in (1, 2):
         h = r["H"].get(k)
@@ -70,19 +60,11 @@ def main():
                 line += f"  向き{k}h:{'上' if dirs[k] > 0 else '下'}"
     busy = pd.Timestamp(st["busy_until"]) if st.get("busy_until") else None
     if r["bo"] and (busy is None or r["T"] >= busy):
-        b = r["bo"]; o = lambda x: f"{r['px'] + x * 0.01:.3f}"
-        msg = (f"今 {r['px']:.3f}円（Yahoo）。{b['until']:%H:%M}まで\n"
-               f"買い {o(b['e'])} まで上がったら（+{b['e']:.1f}pips）→ 利確 {o(b['e'] + b['B'])}\n"
-               f"売り {o(-b['e'])} まで下がったら（−{b['e']:.1f}pips）→ 利確 {o(-b['e'] - b['B'])}\n"
-               f"損切りは今の値段 {r['px']:.3f}。2時間のもみ {h2['p'][0]*100:.0f}%\n"
-               f"クリック証券の値段とは0.5pipsほど違います。")
-        if dirs:
-            k = min(dirs); msg += f"\nモデルの向き：{'上' if dirs[k] > 0 else '下'}寄り（{k}時間先・自信強め）"
-        notify("【抜け追随】ドル円", msg)
+        b = r["bo"]
         sig = REC.add(sig, T=r["T"], kind="bo", px=r["px"], w=round(h2["w"], 2), dir=0, until=b["until"], pips=np.nan, outcome="")
         st["busy_until"] = str(b["until"]); st["last"] = str(r["T"])
         json.dump(st, open(STATE, "w"), ensure_ascii=False)
-        line += "  → 通知しました"
+        line += "  → 合図を記録しました"
     sig.to_csv(SIG, index=False)
     print(line); print("成績:", REC.summary(sig))
 
